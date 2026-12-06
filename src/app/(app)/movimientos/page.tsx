@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ListOrdered, Pencil, Plus } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, ChevronRight, ListOrdered, Pencil, Plus } from "lucide-react";
 import { Amount } from "@/components/privacy";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -270,7 +270,16 @@ function MovementLine({
           </span>
           <Amount value={m.monto} currency={m.moneda} tone={tone} />
         </span>
-        {!isTransfer && (
+        {isTransfer ? (
+          <Link
+            href={`/transferencias/${m.transferencia_id}/editar?volver=${encodeURIComponent(back)}`}
+            className={buttonClasses("ghost", "sm")}
+            aria-label={`Ver transferencia ${title}`}
+          >
+            <ArrowLeftRight className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">Ver transferencia</span>
+          </Link>
+        ) : (
           <div className="flex flex-wrap items-center justify-end">
             <Link
               href={`/movimientos/${m.id}/editar?volver=${encodeURIComponent(back)}`}

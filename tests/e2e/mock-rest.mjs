@@ -102,10 +102,11 @@ function orderClause(raw) {
 
 const STATUS = { "23505": 409, "23503": 409, "42501": 403, PGRST100: 400 };
 
-/** Atiende /rest/v1/<tabla>. Devuelve false si la ruta no es de PostgREST. */
+/** Atiende /rest/v1/<tabla> y /rest/v1/rpc/<función>. Devuelve false si la ruta no es de PostgREST. */
 export async function handleRest(req, res, url, body, claims, send) {
-  const m = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
+  const m = url.pathname.match(/^\/rest\/v1\/(rpc\/)?([a-z_]+)$/);
   if (!m) return false;
+  const isRpc = Boolean(m[1]);
   if (!claims?.sub) {
     send(res, 401, { code: "42501", message: "permission denied", details: null, hint: null });
     return true;
@@ -119,9 +120,29 @@ export async function handleRest(req, res, url, body, claims, send) {
     await client.query("set local role authenticated");
     await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
 
-    const table = `public.${ident(m[1])}`;
-    const params = url.searchParams;
     const values = [];
+    if (isRpc) {
+      // Igual que PostgREST: argumentos con nombre; una función escalar devuelve el valor solo
+      const args = Object.entries(body ?? {}).map(([k, v]) => (values.push(v), `${ident(k)} => $${values.length}`));
+      const { rows: meta } = await client.query(
+        "select proretset from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace limit 1",
+        [m[2]],
+      );
+      const result = await client.query(`select * from public.${ident(m[2])}(${args.join(", ")})`, values);
+      await client.query("commit");
+      if (meta[0]?.proretset) send(res, 200, result.rows);
+      else {
+        const field = result.fields[0];
+        const value = field ? result.rows[0]?.[field.name] : null;
+        // 2278 = void
+        if (!field || field.dataTypeID === 2278 || value === null || value === undefined) send(res, 204);
+        else send(res, 200, value);
+      }
+      return true;
+    }
+
+    const table = `public.${ident(m[2])}`;
+    const params = url.searchParams;
     let sql;
     if (req.method === "GET") {
       sql = `select ${selectList(params.get("select"))} from ${table}${whereClause(params, values)}${orderClause(params.get("order"))}`;
@@ -135,6 +156,9 @@ export async function handleRest(req, res, url, body, claims, send) {
     } else if (req.method === "PATCH") {
       const sets = Object.entries(body).map(([c, v]) => (values.push(v), `${ident(c)} = $${values.length}`));
       sql = `update ${table} set ${sets.join(", ")}${whereClause(params, values)}`;
+      if (wantsReturn) sql += ` returning ${selectList(params.get("select"))}`;
+    } else if (req.method === "DELETE") {
+      sql = `delete from ${table}${whereClause(params, values)}`;
       if (wantsReturn) sql += ` returning ${selectList(params.get("select"))}`;
     } else {
       throw Object.assign(new Error(`método no soportado: ${req.method}`), { code: "PGRST100" });

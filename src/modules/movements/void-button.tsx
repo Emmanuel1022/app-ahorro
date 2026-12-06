@@ -4,17 +4,31 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { voidTransfer } from "@/modules/transfers/actions";
 import { setMovementVoided } from "./actions";
 
-/** Anular (con motivo opcional) o restaurar un movimiento. */
-export function VoidButton({ id, voided, label }: { id: string; voided: boolean; label: string }) {
+/**
+ * Anular (con motivo opcional) o restaurar un movimiento. Con `kind="transfer"` anula la
+ * transferencia completa; una transferencia anulada no se restaura (se registra de nuevo).
+ */
+export function VoidButton({
+  id,
+  voided,
+  label,
+  kind = "movement",
+}: {
+  id: string;
+  voided: boolean;
+  label: string;
+  kind?: "movement" | "transfer";
+}) {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
 
   const run = (nextVoided: boolean) =>
     startTransition(async () => {
-      const res = await setMovementVoided(id, nextVoided, reason);
+      const res = kind === "transfer" ? await voidTransfer(id, reason) : await setMovementVoided(id, nextVoided, reason);
       if (res.error) toast.error(res.error);
       else {
         if (res.message) toast.success(res.message);
@@ -22,6 +36,8 @@ export function VoidButton({ id, voided, label }: { id: string; voided: boolean;
         setReason("");
       }
     });
+
+  if (voided && kind === "transfer") return null;
 
   if (voided)
     return (

@@ -52,3 +52,12 @@ export function shiftMonth(month: string, delta: number): string {
   const idx = y * 12 + (m - 1) + delta;
   return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
 }
+
+/**
+ * Marca de tiempo para un registro con fecha `date`: hoy → la hora actual; otro día → mediodía
+ * de ese día en la zona del usuario (así el día no cambia al verlo desde otra zona horaria).
+ */
+export function timestampFor(date: string, timeZone: string = DEFAULT_TIME_ZONE, now: Date = new Date()): string {
+  if (date === todayIso(timeZone, now)) return now.toISOString();
+  return `${date}T12:00:00${utcOffset(timeZone, new Date(`${date}T18:00:00Z`))}`;
+}

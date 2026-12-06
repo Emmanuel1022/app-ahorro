@@ -73,3 +73,24 @@ export function parseSignedAmount(raw: string): Decimal | null {
   if (!value) return null;
   return negative ? value.neg() : value;
 }
+
+const RATE_RE = /^\d{1,12}(\.\d{1,6})?$/;
+
+/**
+ * Interpreta un tipo de cambio: "505,25", "505.25" o "0,001980" (hasta 6 decimales).
+ * A diferencia de los montos, un punto o una coma aquí siempre es el separador decimal.
+ */
+export function parseRate(raw: string): Decimal | null {
+  const s = raw.trim().replace(/[₡$€\s]/g, "").replace(",", ".");
+  if (!RATE_RE.test(s)) return null;
+  const value = d(s);
+  return value.gt(0) ? value : null;
+}
+
+/**
+ * Como `parseAmount`, pero acepta cero. Se usa para campos opcionales como la comisión.
+ */
+export function parseAmountOrZero(raw: string): Decimal | null {
+  if (/^[₡$€\s]*0+([.,]0{1,2})?$/.test(raw.trim())) return d(0);
+  return parseAmount(raw);
+}
