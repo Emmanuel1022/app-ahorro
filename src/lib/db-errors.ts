@@ -18,6 +18,7 @@ export function dbErrorMessage(error: DbError, messages: { duplicate?: string } 
       return "No tienes permiso para hacer esto.";
     case "23514":
     case "P0001":
+    case "P0002":
       // Mensajes propios de los triggers (en español); los de constraints de Postgres no se muestran.
       return lower.includes("violates") || lower.includes("constraint") ? "Revisa los datos: hay un valor no válido." : msg;
     case "22P02":

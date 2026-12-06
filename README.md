@@ -25,7 +25,7 @@ Tablas, columnas, valores y funciones están en español: `bancos`, `cuentas`, `
 ```
 supabase/migrations/   Esquema, reglas de negocio, vistas, RLS, auditoría y semillas (SQL)
 src/lib/               Utilidades compartidas (money.ts, fechas, errores de BD, formularios)
-src/modules/           Módulos de la app: esquemas Zod, consultas, Server Actions y formularios (banks, accounts, auth)
+src/modules/           Módulos de la app: esquemas Zod, consultas, Server Actions y formularios (banks, accounts, categories, movements, transfers, settings, auth)
 src/server/services/   Lógica de dominio: tipos de cambio, presupuestos, fechas recurrentes
 tests/unit/            Pruebas de cálculo puras
 tests/integration/     Pruebas contra PostgreSQL real (saldos, transferencias, RLS, etc.)
@@ -51,7 +51,7 @@ npm run build && npm run test:e2e   # punta a punta con Playwright (usa un Auth 
 
 Para las pruebas de punta a punta, compila con `NEXT_PUBLIC_SUPABASE_URL=http://localhost:54329` y
 `NEXT_PUBLIC_SUPABASE_ANON_KEY=clave-de-prueba`: Playwright levanta `tests/e2e/mock-auth-server.mjs`,
-que imita Supabase Auth y el subconjunto de PostgREST (`/rest/v1`) que usa la app sobre una base `app_ahorro_e2e`
+que imita Supabase Auth y el subconjunto de PostgREST (`/rest/v1`, incluidas las funciones `/rest/v1/rpc`) que usa la app sobre una base `app_ahorro_e2e`
 en el PostgreSQL local (requiere `TEST_DATABASE_ADMIN_URL`), así que RLS, triggers y constraints son los reales.
 
 ## Base de datos en Supabase

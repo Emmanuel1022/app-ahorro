@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { dbErrorMessage } from "@/lib/db-errors";
-import { todayIso, utcOffset } from "@/lib/dates";
+import { timestampFor, todayIso } from "@/lib/dates";
 import { formToObject, toFieldErrors, type FormState } from "@/lib/forms/form-state";
 import { createClient } from "@/lib/supabase/server";
+import { timeZoneOf } from "@/lib/supabase/profile";
 import { directionOf, movementSchema, type MovementInput } from "./schemas";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -14,20 +15,6 @@ function revalidate() {
   revalidatePath("/cuentas");
   revalidatePath("/bancos");
   revalidatePath("/inicio");
-}
-
-async function timeZoneOf(supabase: Supabase): Promise<string> {
-  const { data } = await supabase.from("perfiles").select("zona_horaria").limit(1);
-  return (data?.[0] as { zona_horaria: string } | undefined)?.zona_horaria ?? "America/Costa_Rica";
-}
-
-/**
- * Marca de tiempo del movimiento: hoy → la hora actual; otro día → mediodía de ese día
- * en la zona del usuario (así el día no cambia al verlo desde otra zona horaria).
- */
-function timestampFor(date: string, timeZone: string): string {
-  if (date === todayIso(timeZone)) return new Date().toISOString();
-  return `${date}T12:00:00${utcOffset(timeZone, new Date(`${date}T18:00:00Z`))}`;
 }
 
 async function toRow(supabase: Supabase, m: MovementInput, fecha: string) {

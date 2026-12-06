@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { ArrowLeftRight } from "lucide-react";
-import { buttonClasses } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { dateInZone, todayIso } from "@/lib/dates";
 import { safeNext } from "@/config/routes";
@@ -26,19 +22,10 @@ export default async function EditMovementPage({
   const movement = await getMovement(id);
   if (!movement) notFound();
 
+  // Las piezas de una transferencia se editan desde la transferencia, para que las dos cuentas cuadren
   if (movement.transferencia_id) {
-    return (
-      <EmptyState
-        icon={ArrowLeftRight}
-        title="Este movimiento es parte de una transferencia"
-        description="Se edita o anula desde la transferencia, para que las dos cuentas queden cuadradas."
-        action={
-          <Link href="/transferencias" className={buttonClasses("primary")}>
-            Ir a Transferencias
-          </Link>
-        }
-      />
-    );
+    const q = volver ? `?volver=${encodeURIComponent(safeNext(volver))}` : "";
+    redirect(`/transferencias/${movement.transferencia_id}/editar${q}`);
   }
 
   const { accountOptions, categoryTree, paymentMethods, settings } = await loadMovementFormData({
