@@ -23,6 +23,11 @@
   --transfer-soft: #dbeafe;
   --warning: #d97706;
   --warning-soft: #fef3c7;
+  /* Gráficos: pares validados para daltonismo (ver README) */
+  --chart-income: #00b894;
+  --chart-expense: #f47230;
+  --chart-line: #257de0;
+  --chart-bar: #257de0;
 }
 
 .dark {
@@ -44,6 +49,10 @@
   --transfer-soft: #0f1d33;
   --warning: #fbbf24;
   --warning-soft: #2b2110;
+  --chart-income: #00a888;
+  --chart-expense: #e76624;
+  --chart-line: #338ced;
+  --chart-bar: #338ced;
 }
 
 @theme inline {
