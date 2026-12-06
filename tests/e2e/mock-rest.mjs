@@ -153,6 +153,11 @@ export async function handleRest(req, res, url, body, claims, send) {
       const cols = Object.keys(rows[0]);
       const tuples = rows.map((r) => `(${cols.map((c) => (values.push(r[c] ?? null), `$${values.length}`)).join(", ")})`);
       sql = `insert into ${table} (${cols.map(ident).join(", ")}) values ${tuples.join(", ")}`;
+      // upsert(..., { ignoreDuplicates: true }) de supabase-js
+      if (prefer.includes("resolution=ignore-duplicates")) {
+        const target = params.get("on_conflict");
+        sql += target ? ` on conflict (${target.split(",").map(ident).join(", ")}) do nothing` : " on conflict do nothing";
+      }
       if (wantsReturn) sql += ` returning ${selectList(params.get("select"))}`;
     } else if (req.method === "PATCH") {
       const sets = Object.entries(body).map(([c, v]) => (values.push(v), `${ident(c)} = $${values.length}`));

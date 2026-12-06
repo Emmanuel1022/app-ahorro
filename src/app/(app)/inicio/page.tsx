@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Building2, ChevronLeft, ChevronRight, PiggyBank, Scale, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, ChevronLeft, ChevronRight, PiggyBank, Scale, Wallet } from "lucide-react";
 import { Amount } from "@/components/privacy";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,9 @@ import { BalanceChart, IncomeExpenseChart } from "@/modules/dashboard/charts";
 import { computeDashboard, windowStart } from "@/modules/dashboard/compute";
 import { listGoalSavings, listMovementsSince, listRecentMovements } from "@/modules/dashboard/queries";
 import { KIND_LABEL } from "@/modules/movements/types";
+import { listPendingOccurrences, listRules } from "@/modules/recurring/queries";
+import { upcoming } from "@/modules/recurring/schedule";
+import { syncRecurring } from "@/modules/recurring/sync";
 import { findRate } from "@/server/services/fx";
 import { formatRate } from "@/modules/transfers/quote";
 
@@ -37,6 +40,8 @@ const TOP_CATEGORIES = 6;
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
+  // Primero se ponen al día los recurrentes, para que saldos y totales ya los incluyan
+  await syncRecurring();
   const settings = await getProfileSettings();
   const tz = settings.timeZone;
   const today = todayIso(tz);
@@ -86,12 +91,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     );
   }
 
-  const [rawMovements, recent, goals, budgets] = await Promise.all([
+  const [rawMovements, recent, goals, budgets, rules, pending] = await Promise.all([
     listMovementsSince(windowStart(month), tz, account?.id),
     listRecentMovements(8, account?.id),
     listGoalSavings(),
     account ? Promise.resolve([]) : listBudgets(month),
+    account ? Promise.resolve([]) : listRules(),
+    account ? Promise.resolve([]) : listPendingOccurrences(),
   ]);
+  const comingUp = upcoming(rules, today, 7).slice(0, 6);
 
   const catById = new Map(categories.map((c) => [c.id, c]));
   const currency = account?.currency ?? settings.baseCurrency;
@@ -247,6 +255,52 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                     </div>
                     <BudgetBar line={l} label={`Presupuesto usado de ${name}`} />
                     <BudgetFigures line={l} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {rules.length > 0 && (
+        <Card className="mt-6" role="region" aria-label="Próximos recurrentes">
+          <CardHeader>
+            <CardTitle>Próximos 7 días</CardTitle>
+            <Link href="/recurrentes" className="text-sm font-medium text-primary hover:underline">
+              Ver recurrentes
+            </Link>
+          </CardHeader>
+          {pending.length > 0 && (
+            <p className="mx-5 mb-3 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning" role="status">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+              <Link href="/recurrentes" className="font-medium hover:underline">
+                {pending.length === 1 ? "Tienes 1 movimiento por confirmar" : `Tienes ${pending.length} movimientos por confirmar`}
+              </Link>
+            </p>
+          )}
+          {comingUp.length === 0 ? (
+            <CardContent>
+              <p className="text-sm text-muted">Nada programado para los próximos 7 días.</p>
+            </CardContent>
+          ) : (
+            <ul className="divide-y divide-border">
+              {comingUp.map(({ rule, date }) => {
+                const cur = accounts.find((a) => a.id === rule.accountId)?.currency ?? currency;
+                return (
+                  <li key={`${rule.id}-${date}`} aria-label={rule.description} className="flex items-center justify-between gap-3 px-5 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{rule.description}</p>
+                      <p className="text-xs text-muted">
+                        {formatDate(date)} · {rule.mode === "automatico" ? "Automático" : "Con confirmación"}
+                      </p>
+                    </div>
+                    <Amount
+                      value={rule.kind === "ingreso" ? rule.amount : d(rule.amount).neg()}
+                      currency={cur}
+                      tone={rule.kind === "ingreso" ? "income" : "expense"}
+                      className="font-medium"
+                    />
                   </li>
                 );
               })}

@@ -13,10 +13,12 @@ import { BudgetBar, BudgetFigures, BudgetLevelLabel } from "@/modules/budgets/bu
 import { budgetLines, budgetTotals, byUrgency } from "@/modules/budgets/compute";
 import { listBudgets, listExpenses } from "@/modules/budgets/queries";
 import { listCategories } from "@/modules/categories/queries";
+import { syncRecurring } from "@/modules/recurring/sync";
 
 export const metadata: Metadata = { title: "Presupuestos" };
 
 export default async function BudgetsPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+  await syncRecurring();
   const sp = await searchParams;
   const settings = await getProfileSettings();
   const today = todayIso(settings.timeZone);

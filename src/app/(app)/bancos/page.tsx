@@ -13,10 +13,12 @@ import { totalsByCurrency } from "@/modules/accounts/totals";
 import type { AccountWithBalance } from "@/modules/accounts/types";
 import { listBanks } from "@/modules/banks/queries";
 import type { BankRow } from "@/modules/banks/types";
+import { syncRecurring } from "@/modules/recurring/sync";
 
 export const metadata: Metadata = { title: "Bancos" };
 
 export default async function BanksPage() {
+  await syncRecurring();
   const [banks, accounts] = await Promise.all([listBanks(), listAccounts()]);
   const active = banks.filter((b) => b.activo);
   const inactive = banks.filter((b) => !b.activo);
