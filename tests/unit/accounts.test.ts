@@ -21,10 +21,12 @@ describe("parseSignedAmount", () => {
     ["-1500,50", "-1500.5"],
     ["₡ 25 000", "25000"],
     ["-$100", "-100"],
+    ["25.000", "25000"],
+    ["1.234", "1234"],
   ])("%s → %s", (raw, expected) => {
     expect(parseSignedAmount(raw)?.toString()).toBe(expected);
   });
-  it.each(["", "-", "abc", "--5", "1.234"])("rechaza %j", (raw) => {
+  it.each(["", "-", "abc", "--5", "1.2345"])("rechaza %j", (raw) => {
     expect(parseSignedAmount(raw)).toBeNull();
   });
 });

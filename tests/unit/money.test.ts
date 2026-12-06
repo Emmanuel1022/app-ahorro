@@ -20,13 +20,13 @@ describe("money", () => {
     ["₡ 25 000", "25000"],
     ["25,5", "25.5"],
     ["1.000.000", "1000000"],
+    ["25.000", "25000"], // en Costa Rica el punto separa miles
     ["$12", "12"],
   ])("interpreta %s", (raw, expected) => {
     expect(parseAmount(raw)?.toString()).toBe(expected);
   });
 
-  it.each(["0", "-5", "abc", "", "1.234"])("rechaza %s como monto inválido o ambiguo", (raw) => {
-    // "1.234" se toma como 1.234 (3 decimales) y no es válido
+  it.each(["0", "-5", "abc", "", "1.2345"])("rechaza %s como monto inválido o ambiguo", (raw) => {
     expect(parseAmount(raw)).toBeNull();
   });
 

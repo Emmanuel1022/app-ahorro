@@ -37,7 +37,8 @@ export function parseAmount(raw: string): Decimal | null {
     // Solo comas: decimal si hay 1 o 2 dígitos después de la última
     const decimals = s.length - lastComma - 1;
     s = decimals <= 2 && s.split(",").length === 2 ? s.replace(",", ".") : s.replace(/,/g, "");
-  } else if (lastDot > -1 && s.split(".").length > 2) {
+  } else if (lastDot > -1 && (s.split(".").length > 2 || s.length - lastDot - 1 === 3)) {
+    // Varios puntos, o uno solo seguido de 3 dígitos ("25.000"): separador de miles
     s = s.replace(/\./g, "");
   }
   if (!AMOUNT_RE.test(s)) return null;

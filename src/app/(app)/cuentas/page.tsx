@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, Pencil, Plus, WalletCards } from "lucide-react";
+import { Building2, ListOrdered, Pencil, Plus, WalletCards } from "lucide-react";
 import { Amount } from "@/components/privacy";
 import { ToggleActiveButton } from "@/components/toggle-active-button";
 import { Badge } from "@/components/ui/badge";
@@ -216,6 +216,10 @@ function AccountRow({ account: a }: { account: AccountWithBalance }) {
           className="text-lg font-semibold sm:mr-2"
         />
         <div className="flex items-center">
+          <Link href={`/movimientos?cuenta=${a.id}`} className={buttonClasses("ghost", "sm")} aria-label={`Movimientos de ${a.name}`}>
+            <ListOrdered className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">Movimientos</span>
+          </Link>
           <Link href={`/cuentas/${a.id}/editar`} className={buttonClasses("ghost", "sm")} aria-label={`Editar ${a.name}`}>
             <Pencil className="h-4 w-4" aria-hidden />
             <span className="hidden sm:inline">Editar</span>
