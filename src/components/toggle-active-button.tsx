@@ -5,10 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { setAccountActive } from "@/modules/accounts/actions";
 import { setBankActive } from "@/modules/banks/actions";
+import { setCategoryActive } from "@/modules/categories/actions";
 
-const ACTIONS = { bank: setBankActive, account: setAccountActive };
+const ACTIONS = { bank: setBankActive, account: setAccountActive, category: setCategoryActive };
 
-/** Botón para activar o desactivar un banco o una cuenta; muestra el resultado como aviso. */
+/** Botón para activar o desactivar un banco, una cuenta o una categoría; muestra el resultado como aviso. */
 export function ToggleActiveButton({
   kind,
   id,

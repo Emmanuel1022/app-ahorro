@@ -12,3 +12,43 @@ export function formatDate(iso: string): string {
     new Date(Date.UTC(y, m - 1, d)),
   );
 }
+
+/** Desfase de la zona horaria en una fecha, como "-06:00". */
+export function utcOffset(timeZone: string, at: Date = new Date()): string {
+  const part = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+    .formatToParts(at)
+    .find((p) => p.type === "timeZoneName")?.value;
+  const m = part?.match(/GMT([+-]\d{2}:\d{2})/);
+  return m ? m[1] : "+00:00";
+}
+
+/** Inicio del día `date` ("YYYY-MM-DD") en la zona horaria, como marca ISO con desfase. */
+export function startOfDayIso(date: string, timeZone: string = DEFAULT_TIME_ZONE): string {
+  return `${date}T00:00:00${utcOffset(timeZone, new Date(`${date}T12:00:00Z`))}`;
+}
+
+/** Mes "YYYY-MM" → rango [desde, hasta) en la zona horaria. */
+export function monthRange(month: string, timeZone: string = DEFAULT_TIME_ZONE): { from: string; to: string } {
+  const [y, m] = month.split("-").map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return { from: startOfDayIso(`${month}-01`, timeZone), to: startOfDayIso(`${next}-01`, timeZone) };
+}
+
+/** Fecha "YYYY-MM-DD" de una marca de tiempo, vista en la zona horaria. */
+export function dateInZone(timestamp: string, timeZone: string = DEFAULT_TIME_ZONE): string {
+  return todayIso(timeZone, new Date(timestamp));
+}
+
+/** "2026-12" → "Diciembre de 2026" */
+export function formatMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const s = new Intl.DateTimeFormat("es-CR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Suma `delta` meses a "YYYY-MM". */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const idx = y * 12 + (m - 1) + delta;
+  return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
+}

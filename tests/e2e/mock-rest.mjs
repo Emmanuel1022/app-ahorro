@@ -72,6 +72,9 @@ function whereClause(params, values) {
     if (OPS[op]) {
       values.push(val);
       parts.push(`${ident(key)} ${OPS[op]} $${values.length}`);
+    } else if (op === "ilike" || op === "like") {
+      values.push(val.replace(/\*/g, "%"));
+      parts.push(`${ident(key)} ${op} $${values.length}`);
     } else if (op === "in") {
       values.push(val.replace(/^\(|\)$/g, "").split(",").map((v) => v.replace(/^"|"$/g, "")));
       parts.push(`${ident(key)} = any($${values.length})`);
