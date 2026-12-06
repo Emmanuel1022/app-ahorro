@@ -17,8 +17,9 @@ export interface RateLookup {
 /**
  * Busca el tipo de cambio de referencia más reciente con fecha <= `on`.
  * Acepta la tasa directa o la inversa. Devuelve null si no existe.
+ * Con `oldest`, devuelve en cambio el más antiguo con fecha <= `on`.
  */
-export function findRate(rates: ExchangeRate[], from: string, to: string, on: string): RateLookup | null {
+export function findRate(rates: ExchangeRate[], from: string, to: string, on: string, oldest = false): RateLookup | null {
   if (from === to) return { rate: d(1), effectiveDate: null };
   let best: RateLookup | null = null;
   for (const r of rates) {
@@ -26,7 +27,8 @@ export function findRate(rates: ExchangeRate[], from: string, to: string, on: st
     let rate: Decimal | null = null;
     if (r.from === from && r.to === to) rate = d(r.rate);
     else if (r.from === to && r.to === from) rate = d(1).div(r.rate);
-    if (rate && (!best || (best.effectiveDate ?? "") < r.effectiveDate)) {
+    const better = !best || (oldest ? r.effectiveDate < (best.effectiveDate ?? "") : (best.effectiveDate ?? "") < r.effectiveDate);
+    if (rate && better) {
       best = { rate, effectiveDate: r.effectiveDate };
     }
   }

@@ -147,6 +147,7 @@ export async function handleRest(req, res, url, body, claims, send) {
     if (req.method === "GET") {
       sql = `select ${selectList(params.get("select"))} from ${table}${whereClause(params, values)}${orderClause(params.get("order"))}`;
       if (params.get("limit")) sql += ` limit ${Number(params.get("limit"))}`;
+      if (params.get("offset")) sql += ` offset ${Number(params.get("offset"))}`;
     } else if (req.method === "POST") {
       const rows = Array.isArray(body) ? body : [body];
       const cols = Object.keys(rows[0]);

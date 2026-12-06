@@ -25,7 +25,7 @@ Tablas, columnas, valores y funciones están en español: `bancos`, `cuentas`, `
 ```
 supabase/migrations/   Esquema, reglas de negocio, vistas, RLS, auditoría y semillas (SQL)
 src/lib/               Utilidades compartidas (money.ts, fechas, errores de BD, formularios)
-src/modules/           Módulos de la app: esquemas Zod, consultas, Server Actions y formularios (banks, accounts, categories, movements, transfers, settings, auth)
+src/modules/           Módulos de la app: esquemas Zod, consultas, Server Actions y formularios (banks, accounts, categories, movements, transfers, settings, dashboard, auth)
 src/server/services/   Lógica de dominio: tipos de cambio, presupuestos, fechas recurrentes
 tests/unit/            Pruebas de cálculo puras
 tests/integration/     Pruebas contra PostgreSQL real (saldos, transferencias, RLS, etc.)
@@ -62,3 +62,9 @@ aplica las migraciones de `supabase/migrations/`. También se pueden ejecutar en
 En **Authentication → URL Configuration** define la *Site URL* (por ejemplo `http://localhost:3000` en desarrollo)
 y agrega `<tu-dominio>/auth/callback` a las *Redirect URLs*: es el destino de los correos de confirmación y de
 recuperación de contraseña.
+
+### Colores de los gráficos
+
+Los gráficos de Inicio usan `--chart-income`, `--chart-expense` y `--chart-line` (en `globals.css`), distintos del verde y rojo
+de los montos: el par verde/rojo no se distingue con daltonismo deuteranope. El par aqua/naranja se validó en modo claro y
+oscuro; como en modo claro tiene poco contraste con el fondo, cada gráfico trae leyenda y la opción «Ver datos en tabla».
