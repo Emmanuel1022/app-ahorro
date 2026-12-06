@@ -27,7 +27,7 @@ export function AppShell({ user, children }: { user: { name: string; email: stri
   return (
     <div className="min-h-dvh">
       {/* Menú lateral fijo en escritorio */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface lg:flex print:hidden">
         <div className="flex h-16 items-center px-5">
           <Link href="/inicio" aria-label="Ir al inicio">
             <Brand />
@@ -64,8 +64,8 @@ export function AppShell({ user, children }: { user: { name: string; email: stri
         </div>
       </aside>
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur sm:px-6">
+      <div className="lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-20 flex print:hidden h-16 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur sm:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -95,7 +95,7 @@ export function AppShell({ user, children }: { user: { name: string; email: stri
       {/* Acceso rápido para registrar un movimiento */}
       <Link
         href="/movimientos/nuevo"
-        className="fixed bottom-6 right-6 z-30 flex h-14 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="fixed bottom-6 right-6 z-30 flex print:hidden h-14 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         aria-label="Registrar movimiento"
       >
         <Plus className="h-5 w-5" aria-hidden />
