@@ -57,3 +57,18 @@ export function formatMoney(amount: MoneyInput, currency: string, opts: { hidden
   // Intl recibe number solo para mostrar; el cálculo ya se hizo con Decimal.
   return f.format(round2(amount).toNumber());
 }
+
+/**
+ * Como `parseAmount`, pero acepta cero y montos negativos (con "-" al inicio).
+ * Se usa para saldos iniciales, que pueden ser 0 o negativos (sobregiro).
+ */
+export function parseSignedAmount(raw: string): Decimal | null {
+  const s = raw.trim();
+  if (!s) return null;
+  const negative = s.startsWith("-");
+  const body = negative ? s.slice(1) : s;
+  if (/^[₡$€\s]*0+([.,]0{1,2})?$/.test(body)) return d(0);
+  const value = parseAmount(body);
+  if (!value) return null;
+  return negative ? value.neg() : value;
+}

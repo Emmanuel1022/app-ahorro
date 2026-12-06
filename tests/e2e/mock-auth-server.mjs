@@ -1,7 +1,9 @@
 // Servidor mínimo que imita Supabase Auth (GoTrue) para las pruebas de punta a punta.
+// También atiende /rest/v1 sobre un PostgreSQL local (ver mock-rest.mjs).
 // Solo se usa en pruebas: la app real habla con Supabase.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { handleRest, setupDatabase } from "./mock-rest.mjs";
 
 const PORT = Number(process.env.MOCK_AUTH_PORT ?? 54329);
 export const TEST_USER = { email: "erick@prueba.cr", password: "Correcta1234", name: "Erick Prueba" };
@@ -35,6 +37,8 @@ const send = (res, status, body) => {
 };
 const fail = (res, status, error_code, msg) => send(res, status, { code: status, error_code, msg });
 
+await setupDatabase(user);
+
 createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204);
   let raw = "";
@@ -43,6 +47,11 @@ createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const path = url.pathname.replace(/^\/auth\/v1/, "");
   const bearer = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+
+  if (url.pathname.startsWith("/rest/v1/")) {
+    const claims = tokens.has(bearer) ? JSON.parse(Buffer.from(bearer.split(".")[1], "base64url").toString()) : null;
+    if (await handleRest(req, res, url, body, claims, send)) return;
+  }
 
   if (path === "/token" && url.searchParams.get("grant_type") === "password") {
     if (body.email === TEST_USER.email && body.password === TEST_USER.password) return send(res, 200, session());

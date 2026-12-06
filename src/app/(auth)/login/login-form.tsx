@@ -7,12 +7,12 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signIn } from "@/modules/auth/actions";
 import { signInSchema } from "@/modules/auth/schemas";
-import { useValidatedForm } from "@/modules/auth/use-validated-form";
+import { useValidatedForm } from "@/lib/forms/use-validated-form";
 
 export function LoginForm({ next }: { next?: string }) {
-  const { formAction, pending, errors, onSubmit, fieldProps } = useValidatedForm(signInSchema, signIn);
+  const { pending, errors, onSubmit, fieldProps } = useValidatedForm(signInSchema, signIn);
   return (
-    <form action={formAction} onSubmit={onSubmit} noValidate className="space-y-4">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
       <input type="hidden" name="next" value={next ?? ""} />
       <Field id="email" label="Correo electrónico" error={errors.email}>
         <Input {...fieldProps("email")} type="email" autoComplete="email" placeholder="tu@correo.com" />
