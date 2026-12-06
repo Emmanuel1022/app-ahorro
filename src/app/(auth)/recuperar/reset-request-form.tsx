@@ -7,10 +7,10 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { requestPasswordReset } from "@/modules/auth/actions";
 import { resetRequestSchema } from "@/modules/auth/schemas";
-import { useValidatedForm } from "@/modules/auth/use-validated-form";
+import { useValidatedForm } from "@/lib/forms/use-validated-form";
 
 export function ResetRequestForm() {
-  const { state, formAction, pending, errors, onSubmit, fieldProps } = useValidatedForm(resetRequestSchema, requestPasswordReset);
+  const { state, pending, errors, onSubmit, fieldProps } = useValidatedForm(resetRequestSchema, requestPasswordReset);
 
   if (state.ok) {
     return (
@@ -25,7 +25,7 @@ export function ResetRequestForm() {
   }
 
   return (
-    <form action={formAction} onSubmit={onSubmit} noValidate className="space-y-4">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
       <Field id="email" label="Correo electrónico" error={errors.email}>
         <Input {...fieldProps("email")} type="email" autoComplete="email" placeholder="tu@correo.com" />
       </Field>

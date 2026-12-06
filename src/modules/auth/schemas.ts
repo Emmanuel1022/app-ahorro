@@ -36,29 +36,4 @@ export const updatePasswordSchema = z
     message: "Las contraseñas no coinciden",
   });
 
-export type FieldErrors = Partial<Record<string, string>>;
-
-export type FormState = {
-  ok?: boolean;
-  message?: string;
-  error?: string;
-  fieldErrors?: FieldErrors;
-};
-
-/** Primer error de cada campo, listo para mostrar. */
-export function toFieldErrors(error: z.ZodError): FieldErrors {
-  const out: FieldErrors = {};
-  for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "form");
-    out[key] ??= issue.message;
-  }
-  return out;
-}
-
-export function formToObject(formData: FormData): Record<string, string> {
-  const obj: Record<string, string> = {};
-  formData.forEach((v, k) => {
-    if (typeof v === "string") obj[k] = v;
-  });
-  return obj;
-}
+export { formToObject, toFieldErrors, type FieldErrors, type FormState } from "@/lib/forms/form-state";

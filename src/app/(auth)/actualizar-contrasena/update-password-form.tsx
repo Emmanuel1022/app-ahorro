@@ -5,12 +5,12 @@ import { Field } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { updatePassword } from "@/modules/auth/actions";
 import { MIN_PASSWORD, updatePasswordSchema } from "@/modules/auth/schemas";
-import { useValidatedForm } from "@/modules/auth/use-validated-form";
+import { useValidatedForm } from "@/lib/forms/use-validated-form";
 
 export function UpdatePasswordForm() {
-  const { formAction, pending, errors, onSubmit, fieldProps } = useValidatedForm(updatePasswordSchema, updatePassword);
+  const { pending, errors, onSubmit, fieldProps } = useValidatedForm(updatePasswordSchema, updatePassword);
   return (
-    <form action={formAction} onSubmit={onSubmit} noValidate className="space-y-4">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
       <Field id="password" label="Nueva contraseña" error={errors.password}>
         <PasswordInput {...fieldProps("password")} autoComplete="new-password" />
       </Field>

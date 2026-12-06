@@ -8,10 +8,10 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signUp } from "@/modules/auth/actions";
 import { MIN_PASSWORD, signUpSchema } from "@/modules/auth/schemas";
-import { useValidatedForm } from "@/modules/auth/use-validated-form";
+import { useValidatedForm } from "@/lib/forms/use-validated-form";
 
 export function SignUpForm() {
-  const { state, formAction, pending, errors, onSubmit, fieldProps } = useValidatedForm(signUpSchema, signUp);
+  const { state, pending, errors, onSubmit, fieldProps } = useValidatedForm(signUpSchema, signUp);
 
   if (state.ok) {
     return (
@@ -26,7 +26,7 @@ export function SignUpForm() {
   }
 
   return (
-    <form action={formAction} onSubmit={onSubmit} noValidate className="space-y-4">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
       <Field id="fullName" label="Nombre" error={errors.fullName}>
         <Input {...fieldProps("fullName")} autoComplete="name" placeholder="Tu nombre" />
       </Field>
