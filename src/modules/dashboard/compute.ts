@@ -17,7 +17,7 @@ export type DashAccount = { id: string; currency: string; balance: string; activ
 export type DashGoal = { amount: string; currency: string; accountId: string | null };
 
 /** Suma montos en `currency`, convirtiendo cada uno con el tipo de cambio de su fecha. */
-class Converter {
+export class Converter {
   total = d(0);
   missing = new Set<string>();
   constructor(

@@ -11,6 +11,9 @@ import { dateInZone, formatDate, formatMonth, shiftMonth, todayIso } from "@/lib
 import { d } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { getProfileSettings, listAccounts, listExchangeRates } from "@/modules/accounts/queries";
+import { BudgetBar, BudgetFigures, BudgetLevelLabel } from "@/modules/budgets/budget-line";
+import { budgetLines, byUrgency } from "@/modules/budgets/compute";
+import { listBudgets } from "@/modules/budgets/queries";
 import { listCategories } from "@/modules/categories/queries";
 import { categoryLabel } from "@/modules/categories/types";
 import { BalanceChart, IncomeExpenseChart } from "@/modules/dashboard/charts";
@@ -83,10 +86,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     );
   }
 
-  const [rawMovements, recent, goals] = await Promise.all([
+  const [rawMovements, recent, goals, budgets] = await Promise.all([
     listMovementsSince(windowStart(month), tz, account?.id),
     listRecentMovements(8, account?.id),
     listGoalSavings(),
+    account ? Promise.resolve([]) : listBudgets(month),
   ]);
 
   const catById = new Map(categories.map((c) => [c.id, c]));
@@ -108,6 +112,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     rates,
     rootOf: (id) => (id ? (catById.get(id)?.padre_id ?? id) : null),
   });
+
+  // Presupuestos del mes que pasan del 80 % (solo en la vista general)
+  const { lines: budgetAlerts } = budgetLines(
+    budgets,
+    rawMovements
+      .filter((m) => m.tipo === "gasto")
+      .map((m) => ({ categoria_id: m.categoria_id, monto: m.monto, moneda: m.moneda.trim(), day: dateInZone(m.fecha, tz) }))
+      .filter((m) => m.day.slice(0, 7) === month),
+    (id) => (id ? (catById.get(id)?.padre_id ?? id) : null),
+    rates,
+    settings.baseCurrency,
+  );
+  const atRisk = budgetAlerts.filter((l) => l.level !== "ok").sort(byUrgency);
 
   // Tipos de cambio usados en el saldo total, para mostrarlos junto a él
   const foreign = [...new Set(accounts.filter((a) => !account && a.active && a.includeInTotal && a.currency !== currency).map((a) => a.currency))];
@@ -191,7 +208,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </StatCard>
         <StatCard title="Total ahorrado" icon={PiggyBank}>
           <Amount value={dash.saved.toFixed(2)} currency={currency} className="text-2xl font-semibold" />
-          <p className="mt-1 text-xs text-muted">Apartado en metas de ahorro</p>
+          <Link href="/metas" className="mt-1 block text-xs text-muted hover:underline">
+            Apartado en metas de ahorro
+          </Link>
         </StatCard>
       </section>
 
@@ -202,6 +221,38 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             Registrarlo en Configuración
           </Link>
         </p>
+      )}
+
+      {budgets.length > 0 && (
+        <Card className="mt-6" role="region" aria-label="Alertas de presupuesto">
+          <CardHeader>
+            <CardTitle>Presupuestos</CardTitle>
+            <Link href={`/presupuestos?mes=${month}`} className="text-sm font-medium text-primary hover:underline">
+              Ver presupuestos
+            </Link>
+          </CardHeader>
+          {atRisk.length === 0 ? (
+            <CardContent>
+              <p className="text-sm text-muted">Vas bien: ningún presupuesto pasa del 80 %.</p>
+            </CardContent>
+          ) : (
+            <ul className="divide-y divide-border">
+              {atRisk.map((l) => {
+                const name = catById.get(l.categoryId)?.nombre ?? "Categoría";
+                return (
+                  <li key={l.id} aria-label={name} className="space-y-2 px-5 py-3">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{name}</span>
+                      <BudgetLevelLabel level={l.level} />
+                    </div>
+                    <BudgetBar line={l} label={`Presupuesto usado de ${name}`} />
+                    <BudgetFigures line={l} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
