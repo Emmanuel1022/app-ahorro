@@ -18,6 +18,7 @@ import { listMovements, listPaymentMethods, MAX_ROWS } from "@/modules/movements
 import { groupByDay, summarizeByCurrency } from "@/modules/movements/summary";
 import { KIND_LABEL, type MovementRow } from "@/modules/movements/types";
 import { VoidButton } from "@/modules/movements/void-button";
+import { syncRecurring } from "@/modules/recurring/sync";
 
 export const metadata: Metadata = { title: "Movimientos" };
 
@@ -32,6 +33,7 @@ const KIND_FILTERS = [
 ];
 
 export default async function MovementsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  await syncRecurring();
   const sp = await searchParams;
   const settings = await getProfileSettings();
   const tz = settings.timeZone;

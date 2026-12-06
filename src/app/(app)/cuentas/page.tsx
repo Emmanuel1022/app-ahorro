@@ -14,12 +14,14 @@ import { getProfileSettings, listAccounts, listExchangeRates } from "@/modules/a
 import { consolidatedTotal, countsForTotal, totalsByCurrency } from "@/modules/accounts/totals";
 import { accountTypeLabel, maskAccountNumber, type AccountWithBalance } from "@/modules/accounts/types";
 import { listBanks } from "@/modules/banks/queries";
+import { syncRecurring } from "@/modules/recurring/sync";
 
 export const metadata: Metadata = { title: "Cuentas" };
 
 type Search = { banco?: string; inactivas?: string };
 
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  await syncRecurring();
   const { banco, inactivas } = await searchParams;
   const showInactive = inactivas === "1";
   const [banks, allAccounts, settings, rates] = await Promise.all([
