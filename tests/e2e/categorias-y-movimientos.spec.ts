@@ -233,4 +233,12 @@ test("movimientos y categorías en móvil sin desbordamiento @movil", async ({ p
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
+
+  // Los nombres de categoría se leen completos (antes se cortaban en "A…")
+  const name = page.getByRole("listitem", { name: "Servicios públicos", exact: true }).getByText("Servicios públicos", { exact: true });
+  await expect(name).toBeVisible();
+  const box = await name.boundingBox();
+  expect(box!.width).toBeGreaterThan(80);
+  const cut = await name.evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(cut).toBe(false);
 });
