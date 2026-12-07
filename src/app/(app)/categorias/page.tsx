@@ -84,12 +84,19 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
 
 function CategoryLine({ category: c, sub = false }: { category: CategoryRow; sub?: boolean }) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 px-5 py-3", sub && "pl-11", !c.activa && "opacity-70")}>
+    <div className={cn("flex items-center gap-2 px-4 py-3 sm:px-5", sub && "pl-9 sm:pl-11", !c.activa && "opacity-70")}>
       <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? "#94A3B8" }} aria-hidden />
-      <span className={cn("min-w-0 flex-1 truncate", sub ? "text-sm" : "font-medium")}>{c.nombre}</span>
-      {c.predeterminada && <Badge tone="muted">Predeterminada</Badge>}
-      {!c.activa && <Badge tone="muted">Inactiva</Badge>}
-      <div className="flex items-center">
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-2">
+        {/* El nombre nunca se corta: si no cabe, pasa a la línea siguiente */}
+        <span className={cn("block break-words", sub ? "text-sm" : "font-medium")}>{c.nombre}</span>
+        {(c.predeterminada || !c.activa) && (
+          <span className="mt-1 flex flex-wrap gap-1 sm:mt-0">
+            {c.predeterminada && <Badge tone="muted">Predeterminada</Badge>}
+            {!c.activa && <Badge tone="muted">Inactiva</Badge>}
+          </span>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center">
         {!sub && c.activa && (
           <Link
             href={`/categorias/nueva?padre=${c.id}`}
@@ -104,7 +111,7 @@ function CategoryLine({ category: c, sub = false }: { category: CategoryRow; sub
           <Pencil className="h-4 w-4" aria-hidden />
           <span className="hidden sm:inline">Editar</span>
         </Link>
-        <ToggleActiveButton kind="category" id={c.id} active={c.activa} label={c.nombre} />
+        <ToggleActiveButton kind="category" id={c.id} active={c.activa} label={c.nombre} compact />
       </div>
     </div>
   );
