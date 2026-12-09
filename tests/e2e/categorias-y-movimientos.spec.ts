@@ -219,12 +219,6 @@ test("navegación por meses y movimientos con fecha pasada", async ({ page }) =>
   await expect(page.getByRole("region", { name: /15 / })).toBeVisible();
 });
 
-test("el botón flotante abre el registro", async ({ page }) => {
-  await login(page, "/inicio");
-  await page.getByRole("link", { name: "Registrar movimiento" }).click();
-  await expect(page.getByRole("heading", { name: "Registrar movimiento" })).toBeVisible();
-});
-
 test("movimientos y categorías en móvil sin desbordamiento @movil", async ({ page }) => {
   await login(page, "/movimientos");
   await expect(item(page, "Salario")).toBeVisible();

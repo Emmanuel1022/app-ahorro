@@ -135,10 +135,9 @@ test.describe("layout de la aplicación", () => {
     await expect(page.locator("html")).not.toHaveClass(/dark/);
   });
 
-  test("botón de acceso rápido para registrar movimiento", async ({ page }) => {
+  test("no hay botón flotante para registrar movimiento", async ({ page }) => {
     await login(page);
-    await page.getByRole("link", { name: "Registrar movimiento" }).click();
-    await expect(page).toHaveURL(/\/movimientos\/nuevo$/);
+    await expect(page.getByRole("link", { name: "Registrar movimiento" })).toHaveCount(0);
   });
 
   test("cerrar sesión", async ({ page }) => {
@@ -167,7 +166,6 @@ test.describe("móvil @movil", () => {
     await drawer.getByRole("link", { name: "Cuentas", exact: true }).click();
     await expect(page).toHaveURL(/\/cuentas$/);
     await expect(page.getByRole("heading", { name: "Cuentas", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Registrar movimiento" })).toBeVisible();
   });
 
   test("sin desbordamiento horizontal @movil", async ({ page }) => {
