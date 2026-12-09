@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Plus, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Brand } from "./brand";
 import { PrivacyToggle } from "./privacy-toggle";
 import { SidebarNav } from "./sidebar-nav";
@@ -89,18 +89,9 @@ export function AppShell({ user, children }: { user: { name: string; email: stri
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 pb-28 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>
 
-      {/* Acceso rápido para registrar un movimiento */}
-      <Link
-        href="/movimientos/nuevo"
-        className="fixed bottom-6 right-6 z-30 flex print:hidden h-14 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        aria-label="Registrar movimiento"
-      >
-        <Plus className="h-5 w-5" aria-hidden />
-        <span className="hidden sm:inline">Registrar movimiento</span>
-      </Link>
     </div>
   );
 }
