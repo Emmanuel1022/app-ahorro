@@ -4,8 +4,13 @@ import type { ExchangeRate } from "@/server/services/fx";
 import type { AccountType, AccountWithBalance, Currency } from "./types";
 
 // Los montos NUMERIC se piden como texto (::text) para no perder precisión en JSON.
-const ACCOUNT_COLUMNS =
-  "id,banco_id,nombre,numero_cuenta,tipo,moneda,saldo_inicial::text,fecha_saldo_inicial,descripcion,activa,incluir_en_total,limite_credito::text,dia_corte,dia_pago";
+const BASE_ACCOUNT_COLUMNS =
+  "id,banco_id,nombre,numero_cuenta,tipo,moneda,saldo_inicial::text,fecha_saldo_inicial,descripcion,activa,incluir_en_total";
+const ACCOUNT_COLUMNS = `${BASE_ACCOUNT_COLUMNS},limite_credito::text,dia_corte,dia_pago`;
+
+/** La base aún no tiene las columnas de tarjetas (falta aplicar su migración). */
+const isMissingColumn = (e: { code?: string; message?: string }) =>
+  e.code === "42703" || e.code === "PGRST204" || /column .* does not exist/i.test(e.message ?? "");
 const BALANCE_COLUMNS = "cuenta_id,saldo_actual::text,ultimo_movimiento_en";
 
 type AccountRow = {
@@ -30,21 +35,26 @@ type BankLite = { id: string; nombre: string; color: string | null; activo: bool
 /** Todas las cuentas del usuario con su saldo actual calculado, ordenadas por banco y nombre. */
 export async function listAccounts(filter: { bankId?: string; accountId?: string } = {}): Promise<AccountWithBalance[]> {
   const supabase = await createClient();
-  let accountsQuery = supabase.from("cuentas").select(ACCOUNT_COLUMNS).order("nombre", { ascending: true });
+  const accountsQuery = (columns: string) => {
+    let q = supabase.from("cuentas").select(columns).order("nombre", { ascending: true });
+    if (filter.bankId) q = q.eq("banco_id", filter.bankId);
+    if (filter.accountId) q = q.eq("id", filter.accountId);
+    return q;
+  };
   let balancesQuery = supabase.from("v_saldos_cuentas").select(BALANCE_COLUMNS);
-  if (filter.bankId) {
-    accountsQuery = accountsQuery.eq("banco_id", filter.bankId);
-    balancesQuery = balancesQuery.eq("banco_id", filter.bankId);
-  }
-  if (filter.accountId) {
-    accountsQuery = accountsQuery.eq("id", filter.accountId);
-    balancesQuery = balancesQuery.eq("cuenta_id", filter.accountId);
-  }
-  const [accounts, balances, banks] = await Promise.all([
-    accountsQuery,
+  if (filter.bankId) balancesQuery = balancesQuery.eq("banco_id", filter.bankId);
+  if (filter.accountId) balancesQuery = balancesQuery.eq("cuenta_id", filter.accountId);
+  const [first, balances, banks] = await Promise.all([
+    accountsQuery(ACCOUNT_COLUMNS),
     balancesQuery,
     supabase.from("bancos").select("id,nombre,color,activo"),
   ]);
+  // Sin la migración de tarjetas, se cargan las cuentas sin sus datos en vez de romper la página
+  let accounts = first;
+  if (first.error && isMissingColumn(first.error)) {
+    console.error("Falta aplicar la migración de tarjetas de crédito:", first.error.message);
+    accounts = await accountsQuery(BASE_ACCOUNT_COLUMNS);
+  }
   for (const r of [accounts, balances, banks]) {
     if (r.error) {
       if (r.error.code === "22P02") return [];
@@ -74,9 +84,9 @@ export async function listAccounts(filter: { bankId?: string; accountId?: string
         active: a.activa,
         includeInTotal: a.incluir_en_total,
         balance: bal?.saldo_actual ?? a.saldo_inicial,
-        creditLimit: a.limite_credito,
-        statementDay: a.dia_corte,
-        dueDay: a.dia_pago,
+        creditLimit: a.limite_credito ?? null,
+        statementDay: a.dia_corte ?? null,
+        dueDay: a.dia_pago ?? null,
         lastMovementAt: bal?.ultimo_movimiento_en ?? null,
       };
     })
