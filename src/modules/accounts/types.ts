@@ -3,10 +3,13 @@ export const ACCOUNT_TYPES = [
   { value: "corriente", label: "Corriente" },
   { value: "efectivo", label: "Efectivo" },
   { value: "inversion", label: "Inversión" },
+  { value: "tarjeta_credito", label: "Tarjeta de crédito" },
   { value: "otra", label: "Otra" },
 ] as const;
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
+
+export const CREDIT_CARD = "tarjeta_credito";
 
 export const accountTypeLabel = (t: string) => ACCOUNT_TYPES.find((x) => x.value === t)?.label ?? t;
 
@@ -27,6 +30,10 @@ export type AccountWithBalance = {
   active: boolean;
   includeInTotal: boolean;
   balance: string;
+  /** Solo tarjetas de crédito (null si no se indicó). */
+  creditLimit: string | null;
+  statementDay: number | null;
+  dueDay: number | null;
   lastMovementAt: string | null;
 };
 

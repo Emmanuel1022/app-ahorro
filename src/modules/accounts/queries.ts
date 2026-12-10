@@ -5,7 +5,7 @@ import type { AccountType, AccountWithBalance, Currency } from "./types";
 
 // Los montos NUMERIC se piden como texto (::text) para no perder precisión en JSON.
 const ACCOUNT_COLUMNS =
-  "id,banco_id,nombre,numero_cuenta,tipo,moneda,saldo_inicial::text,fecha_saldo_inicial,descripcion,activa,incluir_en_total";
+  "id,banco_id,nombre,numero_cuenta,tipo,moneda,saldo_inicial::text,fecha_saldo_inicial,descripcion,activa,incluir_en_total,limite_credito::text,dia_corte,dia_pago";
 const BALANCE_COLUMNS = "cuenta_id,saldo_actual::text,ultimo_movimiento_en";
 
 type AccountRow = {
@@ -20,6 +20,9 @@ type AccountRow = {
   descripcion: string | null;
   activa: boolean;
   incluir_en_total: boolean;
+  limite_credito: string | null;
+  dia_corte: number | null;
+  dia_pago: number | null;
 };
 type BalanceRow = { cuenta_id: string; saldo_actual: string; ultimo_movimiento_en: string | null };
 type BankLite = { id: string; nombre: string; color: string | null; activo: boolean };
@@ -71,6 +74,9 @@ export async function listAccounts(filter: { bankId?: string; accountId?: string
         active: a.activa,
         includeInTotal: a.incluir_en_total,
         balance: bal?.saldo_actual ?? a.saldo_inicial,
+        creditLimit: a.limite_credito,
+        statementDay: a.dia_corte,
+        dueDay: a.dia_pago,
         lastMovementAt: bal?.ultimo_movimiento_en ?? null,
       };
     })

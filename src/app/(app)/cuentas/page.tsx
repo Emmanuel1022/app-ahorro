@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, ListOrdered, Pencil, Plus, WalletCards } from "lucide-react";
+import { Building2, HandCoins, ListOrdered, Pencil, Plus, WalletCards } from "lucide-react";
 import { Amount } from "@/components/privacy";
 import { ToggleActiveButton } from "@/components/toggle-active-button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { getProfileSettings, listAccounts, listExchangeRates } from "@/modules/accounts/queries";
+import { cardDebt, isCreditCard } from "@/modules/accounts/credit";
+import { CreditCardFacts, CreditUsageBar } from "@/modules/accounts/credit-card-details";
 import { consolidatedTotal, countsForTotal, totalsByCurrency } from "@/modules/accounts/totals";
 import { accountTypeLabel, maskAccountNumber, type AccountWithBalance } from "@/modules/accounts/types";
 import { listBanks } from "@/modules/banks/queries";
@@ -38,6 +40,10 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   const today = todayIso(settings.timeZone);
   const included = scoped.filter(countsForTotal);
   const totals = totalsByCurrency(included);
+  // Deuda de tarjetas incluida en cada total (ya restada del saldo)
+  const cardDebts = totalsByCurrency(
+    included.filter(isCreditCard).map((a) => ({ ...a, balance: cardDebt(a.balance).toFixed(2) })),
+  ).filter((t) => t.total.gt(0));
   const consolidated = consolidatedTotal(scoped, settings.baseCurrency, rates, today);
 
   const href = (p: Search) => {
@@ -57,7 +63,9 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Cuentas"
-        description={bankFilter ? `Cuentas de ${bankFilter.nombre}.` : "Tus cuentas de ahorro, corrientes, efectivo e inversión."}
+        description={
+          bankFilter ? `Cuentas de ${bankFilter.nombre}.` : "Tus cuentas de ahorro, corrientes, efectivo, inversión y tarjetas de crédito."
+        }
         actions={
           allAccounts.length > 0 && (
             <Link href={newHref} className={buttonClasses("primary")}>
@@ -101,6 +109,13 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                 </CardHeader>
                 <CardContent>
                   <Amount value={t.total.toFixed(2)} currency={t.currency} className="text-2xl font-semibold" />
+                  {cardDebts.find((c) => c.currency === t.currency) && (
+                    <p className="mt-1 text-xs text-muted">
+                      Ya resta{" "}
+                      <Amount value={cardDebts.find((c) => c.currency === t.currency)!.total.toFixed(2)} currency={t.currency} /> de
+                      deuda en tarjetas
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             ))}
@@ -164,7 +179,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   </div>
                   <ul className="divide-y divide-border">
                     {accounts.map((a) => (
-                      <AccountRow key={a.id} account={a} />
+                      <AccountRow key={a.id} account={a} today={today} />
                     ))}
                   </ul>
                 </Card>
@@ -193,8 +208,9 @@ function FilterChip({ href, active, children }: { href: string; active: boolean;
   );
 }
 
-function AccountRow({ account: a }: { account: AccountWithBalance }) {
+function AccountRow({ account: a, today }: { account: AccountWithBalance; today: string }) {
   const masked = maskAccountNumber(a.accountNumber);
+  const card = isCreditCard(a);
   return (
     <li aria-label={a.name} className={cn("flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center", !a.active && "opacity-70")}>
       <div className="min-w-0 flex-1">
@@ -205,10 +221,20 @@ function AccountRow({ account: a }: { account: AccountWithBalance }) {
           {!a.active && <Badge tone="muted">Inactiva</Badge>}
           {a.active && !a.includeInTotal && <Badge tone="warning">No suma al total</Badge>}
         </div>
-        <p className="mt-0.5 text-xs text-muted">
-          {masked && <span className="mr-2 tabular">{masked}</span>}
-          Saldo inicial <Amount value={a.initialBalance} currency={a.currency} /> al {formatDate(a.initialBalanceDate)}
-        </p>
+        {card ? (
+          <div className="mt-1 space-y-1.5">
+            {masked && <p className="text-xs text-muted tabular">{masked}</p>}
+            <CreditCardFacts card={a} today={today} />
+            <div className="max-w-sm">
+              <CreditUsageBar card={a} />
+            </div>
+          </div>
+        ) : (
+          <p className="mt-0.5 text-xs text-muted">
+            {masked && <span className="mr-2 tabular">{masked}</span>}
+            Saldo inicial <Amount value={a.initialBalance} currency={a.currency} /> al {formatDate(a.initialBalanceDate)}
+          </p>
+        )}
       </div>
       <div className="flex items-center justify-between gap-2 sm:justify-end">
         <Amount
@@ -218,6 +244,16 @@ function AccountRow({ account: a }: { account: AccountWithBalance }) {
           className="text-lg font-semibold sm:mr-2"
         />
         <div className="flex items-center">
+          {card && a.active && (
+            <Link
+              href={`/transferencias/nueva?hacia=${a.id}&volver=${encodeURIComponent("/cuentas")}`}
+              className={buttonClasses("ghost", "sm")}
+              aria-label={`Pagar ${a.name}`}
+            >
+              <HandCoins className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">Pagar</span>
+            </Link>
+          )}
           <Link href={`/movimientos?cuenta=${a.id}`} className={buttonClasses("ghost", "sm")} aria-label={`Movimientos de ${a.name}`}>
             <ListOrdered className="h-4 w-4" aria-hidden />
             <span className="hidden sm:inline">Movimientos</span>
