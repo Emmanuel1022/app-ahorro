@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { formatDate } from "@/lib/dates";
 import { useValidatedForm } from "@/lib/forms/use-validated-form";
-import { parseAmount, parseRate } from "@/lib/money";
+import { d, parseAmount, parseRate } from "@/lib/money";
+import { Amount } from "@/components/privacy";
 import { findRate, type ExchangeRate } from "@/server/services/fx";
 import type { AccountOption } from "@/modules/movements/movement-form";
 import { createTransfer, updateTransfer } from "./actions";
@@ -31,6 +32,7 @@ export function TransferForm({
   baseCurrency,
   defaultDate,
   defaultFromId,
+  defaultToId,
   idempotencyKey,
   next,
 }: {
@@ -42,6 +44,7 @@ export function TransferForm({
   baseCurrency: string;
   defaultDate: string;
   defaultFromId?: string;
+  defaultToId?: string;
   idempotencyKey: string;
   next?: string;
 }) {
@@ -50,13 +53,15 @@ export function TransferForm({
   const locked = Boolean(transfer);
 
   const [fromId, setFromId] = useState(transfer?.cuenta_origen_id ?? defaultFromId ?? "");
-  const [toId, setToId] = useState(transfer?.cuenta_destino_id ?? "");
+  const [toId, setToId] = useState(transfer?.cuenta_destino_id ?? defaultToId ?? "");
   const [date, setDate] = useState(transferDate ?? defaultDate);
   const [amount, setAmount] = useState(transfer?.monto_enviado ?? "");
   const [received, setReceived] = useState(transfer?.tipo_cambio ? transfer.monto_recibido : "");
 
   const fromCur = accounts.find((a) => a.id === fromId)?.currency;
   const toCur = accounts.find((a) => a.id === toId)?.currency;
+  // Pago de tarjeta de crédito: se muestra lo que se debe
+  const toCardDebt = accounts.find((a) => a.id === toId)?.cardDebt;
   const crossCurrency = Boolean(fromCur && toCur && fromCur !== toCur);
   const unit = crossCurrency ? quoteUnit(fromCur!, toCur!, baseCurrency) : "";
   const other = crossCurrency ? otherOf(fromCur!, toCur!, unit) : "";
@@ -138,6 +143,18 @@ export function TransferForm({
         <Field id="toAccountId" label="Hacia la cuenta" error={errors.toAccountId}>
           {accountSelect("toAccountId", toId, setToId)}
         </Field>
+        {!locked && toCardDebt !== undefined && toCur && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface-muted px-3 py-2 text-sm" role="note">
+            <span>
+              Pago de tarjeta: debes <Amount value={toCardDebt} currency={toCur} className="font-semibold" />
+            </span>
+            {d(toCardDebt).gt(0) && !crossCurrency && fromCur && (
+              <button type="button" onClick={() => onAmount(toCardDebt)} className="font-medium text-primary hover:underline">
+                Pagar el total
+              </button>
+            )}
+          </p>
+        )}
         {locked && <p className="text-xs text-muted">Las cuentas no se cambian. Si te equivocaste de cuenta, anula la transferencia y regístrala de nuevo.</p>}
       </div>
 
@@ -209,7 +226,12 @@ export function TransferForm({
           />
         </Field>
         <Field id="description" label="Descripción (opcional)" error={errors.description}>
-          <Input {...fieldProps("description")} defaultValue={transfer?.descripcion ?? ""} maxLength={200} placeholder="Ej.: Ahorro de la quincena" />
+          <Input
+            {...fieldProps("description")}
+            defaultValue={transfer?.descripcion ?? (defaultToId && toCardDebt !== undefined ? "Pago de tarjeta" : "")}
+            maxLength={200}
+            placeholder="Ej.: Ahorro de la quincena"
+          />
         </Field>
       </div>
       <p className="-mt-3 text-xs text-muted">La comisión se registra como un gasto de la cuenta de origen, en la categoría Comisiones bancarias.</p>

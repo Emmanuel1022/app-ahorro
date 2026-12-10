@@ -13,8 +13,8 @@ import { TransferForm } from "@/modules/transfers/transfer-form";
 
 export const metadata: Metadata = { title: "Nueva transferencia" };
 
-export default async function NewTransferPage({ searchParams }: { searchParams: Promise<{ desde?: string; volver?: string }> }) {
-  const { desde, volver } = await searchParams;
+export default async function NewTransferPage({ searchParams }: { searchParams: Promise<{ desde?: string; hacia?: string; volver?: string }> }) {
+  const { desde, hacia, volver } = await searchParams;
   const { accountOptions, rates, settings } = await loadTransferFormData();
 
   return (
@@ -40,6 +40,7 @@ export default async function NewTransferPage({ searchParams }: { searchParams: 
               baseCurrency={settings.baseCurrency}
               defaultDate={todayIso(settings.timeZone)}
               defaultFromId={accountOptions.some((a) => a.id === desde) ? desde : undefined}
+              defaultToId={accountOptions.some((a) => a.id === hacia) ? hacia : undefined}
               idempotencyKey={randomUUID()}
               next={volver ? safeNext(volver) : undefined}
             />

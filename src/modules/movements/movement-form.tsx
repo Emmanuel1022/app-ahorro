@@ -14,7 +14,13 @@ import { createMovement, updateMovement } from "./actions";
 import { movementSchema } from "./schemas";
 import { EDITABLE_KINDS, type EditableKind, type MovementRow, type PaymentMethod } from "./types";
 
-export type AccountOption = { id: string; label: string; currency: string };
+export type AccountOption = {
+  id: string;
+  label: string;
+  currency: string;
+  /** Solo tarjetas de crédito: lo que se debe, como "125000.00". */
+  cardDebt?: string;
+};
 
 const kindTone: Record<EditableKind, string> = {
   gasto: "border-expense bg-expense-soft text-expense",

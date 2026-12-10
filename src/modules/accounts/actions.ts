@@ -18,6 +18,9 @@ const toRow = (a: AccountInput) => ({
   fecha_saldo_inicial: a.initialBalanceDate,
   descripcion: a.description,
   incluir_en_total: a.includeInTotal,
+  limite_credito: a.creditLimit,
+  dia_corte: a.statementDay,
+  dia_pago: a.dueDay,
 });
 
 function revalidate() {

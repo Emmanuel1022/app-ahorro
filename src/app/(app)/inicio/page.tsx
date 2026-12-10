@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, ChevronLeft, ChevronRight, PiggyBank, Scale, Wallet } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  HandCoins,
+  PiggyBank,
+  Scale,
+  Wallet,
+} from "lucide-react";
 import { Amount } from "@/components/privacy";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +21,10 @@ import { Select } from "@/components/ui/select";
 import { dateInZone, formatDate, formatMonth, shiftMonth, todayIso } from "@/lib/dates";
 import { d } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { cardDebt, isCreditCard } from "@/modules/accounts/credit";
+import { CreditCardFacts, CreditUsageBar } from "@/modules/accounts/credit-card-details";
 import { getProfileSettings, listAccounts, listExchangeRates } from "@/modules/accounts/queries";
+import { totalsByCurrency } from "@/modules/accounts/totals";
 import { BudgetBar, BudgetFigures, BudgetLevelLabel } from "@/modules/budgets/budget-line";
 import { budgetLines, byUrgency } from "@/modules/budgets/compute";
 import { listBudgets } from "@/modules/budgets/queries";
@@ -163,6 +177,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const maxBar = bars[0]?.total;
   const isCurrentMonth = month === today.slice(0, 7);
 
+  // Tarjetas de crédito activas (solo en la vista general)
+  const cards = account ? [] : accounts.filter((a) => isCreditCard(a) && a.active);
+  const cardDebts = totalsByCurrency(cards.map((a) => ({ ...a, balance: cardDebt(a.balance).toFixed(2) })));
+
   return (
     <>
       <PageHeader title="Inicio" description={account ? `Resumen de ${account.bankName} · ${account.name}.` : "Resumen de tus finanzas."} />
@@ -229,6 +247,46 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             Registrarlo en Configuración
           </Link>
         </p>
+      )}
+
+      {cards.length > 0 && (
+        <Card className="mt-6" role="region" aria-label="Tarjetas de crédito">
+          <CardHeader>
+            <CardTitle>Tarjetas de crédito</CardTitle>
+            <span className="text-sm text-muted">
+              Debes en total{" "}
+              {cardDebts.map((t, i) => (
+                <span key={t.currency}>
+                  {i > 0 && " + "}
+                  <Amount value={t.total.toFixed(2)} currency={t.currency} className="font-semibold text-foreground" />
+                </span>
+              ))}
+            </span>
+          </CardHeader>
+          <ul className="divide-y divide-border">
+            {cards.map((c) => (
+              <li key={c.id} aria-label={c.name} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="truncate font-medium">
+                    {c.bankName} · {c.name}
+                  </p>
+                  <CreditCardFacts card={c} today={today} />
+                  <div className="max-w-sm">
+                    <CreditUsageBar card={c} />
+                  </div>
+                </div>
+                <Link
+                  href={`/transferencias/nueva?hacia=${c.id}&volver=${encodeURIComponent("/inicio")}`}
+                  className={buttonClasses("secondary", "sm")}
+                  aria-label={`Pagar ${c.name}`}
+                >
+                  <HandCoins className="h-4 w-4" aria-hidden />
+                  Pagar
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       {budgets.length > 0 && (
