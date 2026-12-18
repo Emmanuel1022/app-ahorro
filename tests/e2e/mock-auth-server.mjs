@@ -31,8 +31,8 @@ function session() {
   return { access_token, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: randomUUID(), user };
 }
 
-const send = (res, status, body) => {
-  res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" });
+const send = (res, status, body, headers = {}) => {
+  res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", ...headers });
   res.end(body === undefined ? "" : JSON.stringify(body));
 };
 const fail = (res, status, error_code, msg) => send(res, status, { code: status, error_code, msg });
