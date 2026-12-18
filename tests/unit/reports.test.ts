@@ -118,6 +118,39 @@ describe("computeReport", () => {
   });
 });
 
+describe("saldo sin rebajar tarjetas y deuda de tarjetas", () => {
+  const accs: ReportAccount[] = [
+    ...accounts,
+    { id: "azul", name: "BAC · Azul", currency: "CRC", balance: "-148095.00", active: true, includeInTotal: true, creditCard: true, creditLimit: "500000.00" },
+    { id: "negra", name: "BAC · Negra", currency: "CRC", balance: "-282155.00", active: true, includeInTotal: true, creditCard: true, creditLimit: null },
+    { id: "negra-usd", name: "BAC · Negra $", currency: "USD", balance: "-100.00", active: true, includeInTotal: false, creditCard: true },
+    { id: "favor", name: "BCR · Al día", currency: "CRC", balance: "5000.00", active: true, includeInTotal: true, creditCard: true },
+    { id: "vieja", name: "Vieja", currency: "CRC", balance: "0.00", active: false, includeInTotal: true, creditCard: true },
+  ];
+  const movements = [mv({ cuenta_id: "azul", monto: "2000.00", day: "2026-12-10" })];
+  const r = computeReport({ from: "2026-12-01", to: "2026-12-06", today: "2026-12-18", currency: "CRC", accounts: accs, movements, rates, rootOf });
+
+  it("el saldo no incluye las tarjetas", () => {
+    expect(r.cash.lines.map((l) => l.accountId)).toEqual(["crc", "usd"]);
+    expect(r.cash.total.toFixed(2)).toBe("200000.00"); // 100000 + 200 × 500
+  });
+  it("deuda por tarjeta (al cierre del período), por moneda y total", () => {
+    expect(r.cardDebt.lines.map((l) => [l.accountId, l.debt.toFixed(2)])).toEqual([
+      ["negra", "282155.00"],
+      ["azul", "146095.00"], // la compra del 10/12 es posterior al cierre
+      ["negra-usd", "100.00"],
+      ["favor", "0.00"],
+    ]);
+    expect(r.cardDebt.lines.find((l) => l.accountId === "azul")!.available!.toFixed(2)).toBe("353905.00");
+    expect(r.cardDebt.lines.find((l) => l.accountId === "negra")!.available).toBeNull();
+    expect(r.cardDebt.byCurrency.map((c) => [c.currency, c.debt.toFixed(2)])).toEqual([
+      ["CRC", "428250.00"],
+      ["USD", "100.00"],
+    ]);
+    expect(r.cardDebt.total.toFixed(2)).toBe("478250.00");
+  });
+});
+
 describe("exportación", () => {
   const ctxBase = async () => {
     const { computeReport: cr } = await import("@/modules/reports/compute");
@@ -171,6 +204,7 @@ describe("exportación", () => {
       "Ingresos por categoría",
       "Por cuenta",
       "Patrimonio",
+      "Saldos y tarjetas",
       "Movimientos",
     ]);
     const movs = wb.getWorksheet("Movimientos")!;
