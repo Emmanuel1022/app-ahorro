@@ -22,8 +22,10 @@ describe("tarjetas de crédito: formulario", () => {
     expect(r).toMatchObject({ initialBalance: "0.00", creditLimit: null, statementDay: null, dueDay: null });
   });
 
-  it("un saldo a favor (deuda negativa) queda positivo", () => {
-    expect(accountSchema.parse({ ...base, initialBalance: "-5000" }).initialBalance).toBe("5000.00");
+  it("no acepta la deuda con signo menos", () => {
+    const r = accountSchema.safeParse({ ...base, initialBalance: "-5000" });
+    expect(r.success).toBe(false);
+    expect(r.error!.issues[0]).toMatchObject({ path: ["initialBalance"], message: "Escribe lo que debes en positivo, sin signo menos" });
   });
 
   it("otras cuentas no guardan datos de tarjeta ni cambian el signo", () => {

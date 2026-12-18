@@ -53,6 +53,12 @@ export const accountSchema = z
     statementDay: dayOfMonth,
     dueDay: dayOfMonth,
   })
+  // En una tarjeta se escribe lo que se debe: un negativo casi siempre es la deuda
+  // escrita con signo menos, que dejaría la tarjeta con saldo a favor.
+  .refine((a) => a.type !== CREDIT_CARD || !d(a.initialBalance).isNegative(), {
+    path: ["initialBalance"],
+    message: "Escribe lo que debes en positivo, sin signo menos",
+  })
   .transform((a) => {
     if (a.type !== CREDIT_CARD) return { ...a, creditLimit: null, statementDay: null, dueDay: null };
     // En una tarjeta se escribe lo que se debe (positivo); el saldo de la cuenta es su negativo
