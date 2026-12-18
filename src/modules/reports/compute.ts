@@ -1,10 +1,32 @@
-import type Decimal from "decimal.js";
+import Decimal from "decimal.js";
 import { d, round2 } from "@/lib/money";
 import { Converter, type DashMovement } from "@/modules/dashboard/compute";
 import type { ExchangeRate } from "@/server/services/fx";
 import { lastDayOfMonth, monthsBetween } from "./period";
 
-export type ReportAccount = { id: string; name: string; currency: string; balance: string; active: boolean; includeInTotal: boolean };
+export type ReportAccount = {
+  id: string;
+  name: string;
+  currency: string;
+  balance: string;
+  active: boolean;
+  includeInTotal: boolean;
+  /** Tarjeta de crédito: saldo negativo = deuda. */
+  creditCard?: boolean;
+  creditLimit?: string | null;
+};
+
+export type BalanceLine = { accountId: string; currency: string; balance: Decimal; converted: Decimal | null };
+
+export type CardDebtLine = {
+  accountId: string;
+  currency: string;
+  /** Lo que se debe (positivo; 0 si está al día o con saldo a favor). */
+  debt: Decimal;
+  limit: Decimal | null;
+  available: Decimal | null;
+  converted: Decimal | null;
+};
 
 export type CategoryLine = {
   categoryId: string | null;
@@ -42,6 +64,10 @@ export type Report = {
   netWorth: Decimal;
   netWorthByAccount: { accountId: string; currency: string; balance: Decimal; converted: Decimal | null }[];
   netWorthHistory: { month: string; balance: Decimal }[];
+  /** Saldo de las cuentas que no son tarjetas, sin rebajar lo que se debe en tarjetas. */
+  cash: { lines: BalanceLine[]; total: Decimal };
+  /** Deuda de cada tarjeta al cierre, con subtotal por moneda y total convertido. */
+  cardDebt: { lines: CardDebtLine[]; byCurrency: { currency: string; debt: Decimal }[]; total: Decimal };
   missingRates: string[];
 };
 
@@ -157,6 +183,43 @@ export function computeReport(input: {
     return { month, balance: collect(c) };
   });
 
+  const convertOne = (value: Decimal, cur: string) => {
+    const one = new Converter(currency, rates);
+    one.add(value, cur, to);
+    return one.missing.size ? null : one.value;
+  };
+
+  // Saldo sin rebajar tarjetas: cuentas que suman al total y no son tarjetas
+  const cashTotal = new Converter(currency, rates);
+  const cashLines: BalanceLine[] = counted
+    .filter((a) => !a.creditCard)
+    .map((a) => {
+      const balance = round2(balanceAt(a, to));
+      cashTotal.add(balance, a.currency, to);
+      return { accountId: a.id, currency: a.currency, balance, converted: convertOne(balance, a.currency) };
+    })
+    .sort((a, b) => (b.converted ?? b.balance).comparedTo(a.converted ?? a.balance));
+
+  // Deuda de tarjetas: todas las tarjetas activas o con deuda, sumen o no al total
+  const debtTotal = new Converter(currency, rates);
+  const debtByCurrency = new Map<string, Decimal>();
+  const cardLines: CardDebtLine[] = accounts
+    .filter((a) => a.creditCard)
+    .map((a) => {
+      const balance = round2(balanceAt(a, to));
+      const debt = balance.isNegative() ? balance.neg() : d(0);
+      const limit = a.creditLimit ? d(a.creditLimit) : null;
+      const available = limit ? Decimal.max(limit.minus(debt), 0) : null;
+      return { account: a, line: { accountId: a.id, currency: a.currency, debt, limit, available, converted: convertOne(debt, a.currency) } };
+    })
+    .filter(({ account, line }) => account.active || !line.debt.isZero())
+    .map(({ line }) => {
+      debtTotal.add(line.debt, line.currency, to);
+      debtByCurrency.set(line.currency, (debtByCurrency.get(line.currency) ?? d(0)).plus(line.debt));
+      return line;
+    })
+    .sort((a, b) => (b.converted ?? b.debt).comparedTo(a.converted ?? a.debt));
+
   return {
     currency,
     income,
@@ -170,6 +233,12 @@ export function computeReport(input: {
     netWorth: collect(worth),
     netWorthByAccount,
     netWorthHistory,
+    cash: { lines: cashLines, total: collect(cashTotal) },
+    cardDebt: {
+      lines: cardLines,
+      byCurrency: [...debtByCurrency.entries()].map(([c, debt]) => ({ currency: c, debt })).sort((a, b) => a.currency.localeCompare(b.currency)),
+      total: collect(debtTotal),
+    },
     missingRates: [...missing].sort(),
   };
 }

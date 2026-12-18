@@ -101,6 +101,27 @@ test("período personalizado", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Flujo de efectivo" }).getByRole("row")).toHaveCount(3);
 });
 
+test("saldo sin rebajar tarjetas y deuda de tarjetas", async ({ page }) => {
+  await db((c) =>
+    c.query(
+      `insert into cuentas (usuario_id, banco_id, nombre, tipo, moneda, saldo_inicial, fecha_saldo_inicial, limite_credito)
+       select usuario_id, id, 'Tarjeta Reportes', 'tarjeta_credito', 'CRC', -40000, '2025-01-01', 100000 from bancos where nombre = 'Banco Reportes'`,
+    ),
+  );
+  try {
+    await login(page, "/reportes");
+    const cash = page.getByRole("region", { name: "Saldo sin rebajar tarjetas" });
+    await expect(cash.getByRole("row", { name: /Cuenta Reportes/ })).toBeVisible();
+    await expect(cash.getByRole("row", { name: /Tarjeta Reportes/ })).toHaveCount(0);
+    const card = page.getByRole("region", { name: "Deuda de tarjetas de crédito" }).getByRole("row", { name: /Tarjeta Reportes/ });
+    await expect(card).toContainText(/₡\s?40\s?000,00/); // debes
+    await expect(card).toContainText(/₡\s?60\s?000,00/); // disponible
+    await page.screenshot({ path: "test-results/reportes-tarjetas.png", fullPage: true });
+  } finally {
+    await db((c) => c.query("delete from cuentas where nombre = 'Tarjeta Reportes'"));
+  }
+});
+
 test("exportar a Excel y CSV", async ({ page }) => {
   await openLastMonth(page);
 

@@ -104,8 +104,10 @@ export async function buildXlsx(ctx: Ctx): Promise<Buffer> {
     { k: "Ahorro neto", v: num(report.net) },
     { k: "Tasa de ahorro (%)", v: report.savingsRate ?? "" },
     { k: `Patrimonio al ${period.to}`, v: num(report.netWorth) },
+    { k: "Saldo sin rebajar tarjetas", v: num(report.cash.total) },
+    { k: "Deuda de tarjetas", v: num(report.cardDebt.total) },
   ]);
-  for (const r of [5, 6, 7, 9]) resumen.getCell(`B${r}`).numFmt = MONEY;
+  for (const r of [5, 6, 7, 9, 10, 11]) resumen.getCell(`B${r}`).numFmt = MONEY;
   if (report.missingRates.length) resumen.addRow({ k: "Sin tipo de cambio (no se suman)", v: report.missingRates.join(", ") });
 
   const mensual = sheet(wb, "Por mes", [
@@ -174,6 +176,21 @@ export async function buildXlsx(ctx: Ctx): Promise<Buffer> {
   patrimonio.addRow({});
   patrimonio.addRow({ c: "Mes", s: `Patrimonio (${cur})` }).font = { bold: true };
   for (const h of report.netWorthHistory) patrimonio.addRow({ c: h.month, s: num(h.balance) });
+
+  const saldos = sheet(wb, "Saldos y tarjetas", [
+    { header: "Cuenta", key: "c", width: 34 },
+    { header: "Moneda", key: "m", width: 9 },
+    { header: "Monto", key: "s", width: 18, money: true },
+    { header: `Equivalente (${cur})`, key: "e", width: 18, money: true },
+  ]);
+  saldos.addRow({ c: `Saldo sin rebajar tarjetas al ${period.to}` }).font = { bold: true };
+  saldos.addRows(report.cash.lines.map((l) => ({ c: accName(l.accountId), m: l.currency, s: num(l.balance), e: l.converted ? num(l.converted) : "Sin tipo de cambio" })));
+  saldos.addRow({ c: "Total", e: num(report.cash.total) }).font = { bold: true };
+  saldos.addRow({});
+  saldos.addRow({ c: `Deuda de tarjetas al ${period.to}` }).font = { bold: true };
+  saldos.addRows(report.cardDebt.lines.map((l) => ({ c: accName(l.accountId), m: l.currency, s: num(l.debt), e: l.converted ? num(l.converted) : "Sin tipo de cambio" })));
+  for (const c of report.cardDebt.byCurrency) saldos.addRow({ c: `Subtotal en ${c.currency}`, m: c.currency, s: num(c.debt) });
+  saldos.addRow({ c: "Total", e: num(report.cardDebt.total) }).font = { bold: true };
 
   const movs = sheet(wb, "Movimientos", [
     { header: "Fecha", key: "fecha", width: 12 },

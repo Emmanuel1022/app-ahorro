@@ -1,6 +1,7 @@
 import "server-only";
 import { dateInZone, todayIso } from "@/lib/dates";
 import { getProfileSettings, listAccounts, listExchangeRates } from "@/modules/accounts/queries";
+import { isCreditCard } from "@/modules/accounts/credit";
 import { listCategories } from "@/modules/categories/queries";
 import { listMovementsSince } from "@/modules/dashboard/queries";
 import { syncRecurring } from "@/modules/recurring/sync";
@@ -34,6 +35,8 @@ export async function loadReport(sp: ReportSearch) {
       balance: a.balance,
       active: a.active,
       includeInTotal: account ? true : a.includeInTotal,
+      creditCard: isCreditCard(a),
+      creditLimit: a.creditLimit,
     })),
     movements: movements.map((m) => ({ ...m, moneda: m.moneda.trim(), day: dateInZone(m.fecha, tz) })),
     rates,

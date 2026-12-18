@@ -196,6 +196,128 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </Card>
       </section>
 
+      {(report.cash.lines.length > 0 || report.cardDebt.lines.length > 0) && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {report.cash.lines.length > 0 && (
+            <Card role="region" aria-label="Saldo sin rebajar tarjetas" className="break-inside-avoid">
+              <CardHeader>
+                <CardTitle>Saldo sin rebajar tarjetas</CardTitle>
+                <span className="text-xs text-muted">Al {formatDate(period.to)} · {cur}</span>
+              </CardHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">Saldo de cada cuenta sin rebajar la deuda de tarjetas</caption>
+                  <thead>
+                    <tr className="border-y border-border text-left">
+                      <th scope="col" className={th}>
+                        Cuenta
+                      </th>
+                      <th scope="col" className={cn(th, "text-right")}>
+                        Saldo
+                      </th>
+                      <th scope="col" className={cn(th, "text-right")}>
+                        En {cur}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.cash.lines.map((l) => (
+                      <tr key={l.accountId} className="border-b border-border">
+                        <th scope="row" className="px-3 py-2 text-left font-normal">
+                          {accName(l.accountId)}
+                        </th>
+                        <td className={td}>
+                          <Amount value={l.balance} currency={l.currency} />
+                        </td>
+                        <td className={td}>{l.converted ? <Amount value={l.converted} currency={cur} /> : <span className="text-muted">Sin tipo de cambio</span>}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <th scope="row" className="px-3 py-2 text-left font-semibold">
+                        Total
+                      </th>
+                      <td />
+                      <td className={cn(td, "font-semibold")}>
+                        <Amount value={report.cash.total} currency={cur} />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="px-5 py-3 text-xs text-muted">Lo que tienes en tus cuentas, sin restar lo que debes en tarjetas de crédito.</p>
+            </Card>
+          )}
+
+          {report.cardDebt.lines.length > 0 && (
+            <Card role="region" aria-label="Deuda de tarjetas de crédito" className="break-inside-avoid">
+              <CardHeader>
+                <CardTitle>Deuda de tarjetas de crédito</CardTitle>
+                <span className="text-xs text-muted">Al {formatDate(period.to)} · {cur}</span>
+              </CardHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">Lo que se debe en cada tarjeta de crédito</caption>
+                  <thead>
+                    <tr className="border-y border-border text-left">
+                      <th scope="col" className={th}>
+                        Tarjeta
+                      </th>
+                      <th scope="col" className={cn(th, "text-right")}>
+                        Debes
+                      </th>
+                      <th scope="col" className={cn(th, "text-right")}>
+                        Disponible
+                      </th>
+                      <th scope="col" className={cn(th, "text-right")}>
+                        En {cur}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.cardDebt.lines.map((l) => (
+                      <tr key={l.accountId} className="border-b border-border">
+                        <th scope="row" className="px-3 py-2 text-left font-normal">
+                          {accName(l.accountId)}
+                        </th>
+                        <td className={td}>
+                          <Amount value={l.debt} currency={l.currency} />
+                        </td>
+                        <td className={cn(td, "text-muted")}>{l.available ? <Amount value={l.available} currency={l.currency} /> : "—"}</td>
+                        <td className={td}>{l.converted ? <Amount value={l.converted} currency={cur} /> : <span className="text-muted">Sin tipo de cambio</span>}</td>
+                      </tr>
+                    ))}
+                    {report.cardDebt.byCurrency.length > 1 &&
+                      report.cardDebt.byCurrency.map((c) => (
+                        <tr key={c.currency} className="border-b border-border text-muted">
+                          <th scope="row" className="px-3 py-2 text-left font-normal">
+                            Subtotal en {c.currency}
+                          </th>
+                          <td className={td}>
+                            <Amount value={c.debt} currency={c.currency} />
+                          </td>
+                          <td />
+                          <td />
+                        </tr>
+                      ))}
+                    <tr>
+                      <th scope="row" className="px-3 py-2 text-left font-semibold">
+                        Total
+                      </th>
+                      <td />
+                      <td />
+                      <td className={cn(td, "font-semibold")}>
+                        <Amount value={report.cardDebt.total} currency={cur} />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="px-5 py-3 text-xs text-muted">Disponible = límite menos lo que debes (si la tarjeta tiene límite).</p>
+            </Card>
+          )}
+        </div>
+      )}
+
       <Card className="mt-6 break-inside-avoid" role="region" aria-label="Flujo de efectivo">
         <CardHeader>
           <CardTitle>Flujo de efectivo</CardTitle>
