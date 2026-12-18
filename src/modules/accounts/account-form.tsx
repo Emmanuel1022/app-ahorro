@@ -99,7 +99,12 @@ export function AccountForm({
             </Select>
           )}
         </Field>
-        <Field id="initialBalance" label={card ? "Lo que debes hoy" : "Saldo inicial"} error={errors.initialBalance}>
+        <Field
+          id="initialBalance"
+          label={card ? "Lo que debes hoy" : "Saldo inicial"}
+          hint={card && !locked ? <span className="text-xs text-muted">En positivo, sin signo menos</span> : undefined}
+          error={errors.initialBalance}
+        >
           {locked ? (
             <Input
               {...fieldProps("initialBalance")}
