@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useValidatedForm } from "@/lib/forms/use-validated-form";
 import { cn } from "@/lib/utils";
 import type { CategoryNode } from "@/modules/categories/types";
+import { acceptPendingMovement } from "@/modules/pending/actions";
 import { createMovement, updateMovement } from "./actions";
 import { movementSchema } from "./schemas";
 import { EDITABLE_KINDS, type EditableKind, type MovementRow, type PaymentMethod } from "./types";
@@ -39,6 +40,8 @@ export function MovementForm({
   defaultDate,
   idempotencyKey,
   next,
+  pendingId,
+  prefill,
 }: {
   movement?: MovementRow;
   /** Fecha "YYYY-MM-DD" del movimiento en la zona del usuario. */
@@ -51,11 +54,21 @@ export function MovementForm({
   defaultDate: string;
   idempotencyKey: string;
   next?: string;
+  /** Al aceptar un movimiento pendiente: se registra con sus datos (editables). */
+  pendingId?: string;
+  /** Valores iniciales para un movimiento nuevo (p. ej. los de un pendiente). */
+  prefill?: Partial<Pick<MovementRow, "tipo" | "cuenta_id" | "categoria_id" | "monto" | "descripcion" | "metodo_pago_id" | "referencia" | "observaciones">>;
 }) {
-  const action = movement ? updateMovement.bind(null, movement.id) : createMovement;
+  const action = movement
+    ? updateMovement.bind(null, movement.id)
+    : pendingId
+      ? acceptPendingMovement.bind(null, pendingId)
+      : createMovement;
+  const source = movement ?? prefill;
+  const kinds = pendingId ? EDITABLE_KINDS.filter((k) => k.value !== "ajuste") : EDITABLE_KINDS;
   const { pending, errors, onSubmit, fieldProps } = useValidatedForm(movementSchema, action);
-  const [kind, setKind] = useState<EditableKind>((movement?.tipo as EditableKind) ?? defaultKind);
-  const [accountId, setAccountId] = useState(movement?.cuenta_id ?? defaultAccountId ?? (accounts.length === 1 ? accounts[0].id : ""));
+  const [kind, setKind] = useState<EditableKind>((source?.tipo as EditableKind) ?? defaultKind);
+  const [accountId, setAccountId] = useState(source?.cuenta_id ?? defaultAccountId ?? (accounts.length === 1 ? accounts[0].id : ""));
   const currency = accounts.find((a) => a.id === accountId)?.currency;
   const roots = categories.filter((c) => c.tipo === kind);
 
@@ -65,8 +78,8 @@ export function MovementForm({
       <input type="hidden" name="next" value={next ?? ""} />
       <input type="hidden" name="kind" value={kind} />
 
-      <div role="radiogroup" aria-label="Tipo de movimiento" className="grid grid-cols-3 gap-2">
-        {EDITABLE_KINDS.map((k) => (
+      <div role="radiogroup" aria-label="Tipo de movimiento" className={cn("grid gap-2", kinds.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {kinds.map((k) => (
           <button
             key={k.value}
             type="button"
@@ -87,12 +100,12 @@ export function MovementForm({
         <Field id="amount" label={currency ? `Monto (${currency})` : "Monto"} error={errors.amount}>
           <Input
             {...fieldProps("amount")}
-            defaultValue={movement?.monto}
+            defaultValue={source?.monto}
             inputMode="decimal"
             autoComplete="off"
             placeholder="0,00"
             className="tabular text-lg"
-            autoFocus={!movement}
+            autoFocus={!source}
           />
         </Field>
         <Field id="accountId" label="Cuenta" error={errors.accountId}>
@@ -129,7 +142,7 @@ export function MovementForm({
           </fieldset>
         ) : (
           <Field id="categoryId" label="Categoría" error={errors.categoryId}>
-            <Select key={kind} {...fieldProps("categoryId")} defaultValue={movement?.tipo === kind ? (movement.categoria_id ?? "") : ""}>
+            <Select key={kind} {...fieldProps("categoryId")} defaultValue={source?.tipo === kind ? (source.categoria_id ?? "") : ""}>
               <option value="" disabled>
                 Selecciona…
               </option>
@@ -161,7 +174,7 @@ export function MovementForm({
       <Field id="description" label={kind === "ajuste" ? "Motivo del ajuste" : "Descripción (opcional)"} error={errors.description}>
         <Input
           {...fieldProps("description")}
-          defaultValue={movement?.descripcion ?? ""}
+          defaultValue={source?.descripcion ?? ""}
           maxLength={200}
           placeholder={kind === "ajuste" ? "Ej.: Cuadre con el estado de cuenta" : "Ej.: Supermercado del sábado"}
         />
@@ -169,7 +182,7 @@ export function MovementForm({
 
       {kind !== "ajuste" && (
         <Field id="paymentMethodId" label="Método de pago (opcional)" error={errors.paymentMethodId}>
-          <Select {...fieldProps("paymentMethodId")} defaultValue={movement?.metodo_pago_id ?? ""}>
+          <Select {...fieldProps("paymentMethodId")} defaultValue={source?.metodo_pago_id ?? ""}>
             <option value="">Sin especificar</option>
             {paymentMethods.map((m) => (
               <option key={m.id} value={m.id}>
@@ -180,14 +193,14 @@ export function MovementForm({
         </Field>
       )}
 
-      <details className="group rounded-lg border border-border px-4 py-3" open={Boolean(movement?.referencia || movement?.observaciones)}>
+      <details className="group rounded-lg border border-border px-4 py-3" open={Boolean(movement?.referencia || source?.observaciones)}>
         <summary className="cursor-pointer text-sm font-medium text-muted">Más detalles</summary>
         <div className="mt-4 space-y-4">
           <Field id="reference" label="Referencia o comprobante (opcional)" error={errors.reference}>
-            <Input {...fieldProps("reference")} defaultValue={movement?.referencia ?? ""} maxLength={60} placeholder="Ej.: SINPE 12345678" />
+            <Input {...fieldProps("reference")} defaultValue={source?.referencia ?? ""} maxLength={60} placeholder="Ej.: SINPE 12345678" />
           </Field>
           <Field id="notes" label="Observaciones (opcional)" error={errors.notes}>
-            <Textarea {...fieldProps("notes")} defaultValue={movement?.observaciones ?? ""} maxLength={1000} />
+            <Textarea {...fieldProps("notes")} defaultValue={source?.observaciones ?? ""} maxLength={1000} />
           </Field>
         </div>
       </details>
@@ -197,7 +210,7 @@ export function MovementForm({
           Cancelar
         </Link>
         <Button type="submit" loading={pending}>
-          {movement ? "Guardar cambios" : "Registrar"}
+          {movement ? "Guardar cambios" : pendingId ? "Aceptar y registrar" : "Registrar"}
         </Button>
       </div>
     </form>

@@ -18,6 +18,8 @@ import { listMovements, listPaymentMethods, MAX_ROWS } from "@/modules/movements
 import { groupByDay, summarizeByCurrency } from "@/modules/movements/summary";
 import { KIND_LABEL, type MovementRow } from "@/modules/movements/types";
 import { VoidButton } from "@/modules/movements/void-button";
+import { PendingBanner } from "@/modules/pending/pending-banner";
+import { countPendingMovements } from "@/modules/pending/queries";
 import { syncRecurring } from "@/modules/recurring/sync";
 
 export const metadata: Metadata = { title: "Movimientos" };
@@ -40,7 +42,12 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.mes ?? "") ? sp.mes! : todayIso(tz).slice(0, 7);
   const search = sp.q?.trim().slice(0, 100) || undefined;
 
-  const [accounts, categories, paymentMethods] = await Promise.all([listAccounts(), listCategories(), listPaymentMethods()]);
+  const [accounts, categories, paymentMethods, pendingCount] = await Promise.all([
+    listAccounts(),
+    listCategories(),
+    listPaymentMethods(),
+    countPendingMovements(),
+  ]);
   const catById = new Map(categories.map((c) => [c.id, c]));
   // Filtrar por una categoría principal incluye sus subcategorías
   const categoryIds = sp.categoria
@@ -82,6 +89,8 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
           </Link>
         }
       />
+
+      {pendingCount > 0 && <PendingBanner count={pendingCount} />}
 
       <div className="mb-4 flex items-center gap-2">
         <Link href={qs({ mes: shiftMonth(month, -1) })} className={buttonClasses("secondary", "icon")} aria-label="Mes anterior">

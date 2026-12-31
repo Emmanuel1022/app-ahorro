@@ -144,7 +144,13 @@ export async function handleRest(req, res, url, body, claims, send) {
     const table = `public.${ident(m[2])}`;
     const params = url.searchParams;
     let sql;
-    if (req.method === "GET") {
+    if (req.method === "HEAD") {
+      // select("id", { count: "exact", head: true }): solo el total, en Content-Range
+      const { rows } = await client.query(`select count(*)::int as n from ${table}${whereClause(params, values)}`, values);
+      await client.query("commit");
+      send(res, 200, undefined, { "content-range": `*/${rows[0].n}` });
+      return true;
+    } else if (req.method === "GET") {
       sql = `select ${selectList(params.get("select"))} from ${table}${whereClause(params, values)}${orderClause(params.get("order"))}`;
       if (params.get("limit")) sql += ` limit ${Number(params.get("limit"))}`;
       if (params.get("offset")) sql += ` offset ${Number(params.get("offset"))}`;

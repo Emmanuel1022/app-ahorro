@@ -39,6 +39,8 @@ import { upcoming } from "@/modules/recurring/schedule";
 import { syncRecurring } from "@/modules/recurring/sync";
 import { findRate } from "@/server/services/fx";
 import { formatRate } from "@/modules/transfers/quote";
+import { PendingBanner } from "@/modules/pending/pending-banner";
+import { countPendingMovements } from "@/modules/pending/queries";
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -105,13 +107,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     );
   }
 
-  const [rawMovements, recent, goals, budgets, rules, pending] = await Promise.all([
+  const [rawMovements, recent, goals, budgets, rules, pending, pendingFromEmail] = await Promise.all([
     listMovementsSince(windowStart(month), tz, account?.id),
     listRecentMovements(8, account?.id),
     listGoalSavings(),
     account ? Promise.resolve([]) : listBudgets(month),
     account ? Promise.resolve([]) : listRules(),
     account ? Promise.resolve([]) : listPendingOccurrences(),
+    account ? Promise.resolve(0) : countPendingMovements(),
   ]);
   const comingUp = upcoming(rules, today, 7).slice(0, 6);
 
@@ -185,6 +188,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title="Inicio" description={account ? `Resumen de ${account.bankName} · ${account.name}.` : "Resumen de tus finanzas."} />
       {passwordNotice}
+      {pendingFromEmail > 0 && <PendingBanner count={pendingFromEmail} />}
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Link href={qs({ mes: shiftMonth(month, -1) })} className={buttonClasses("secondary", "icon")} aria-label="Mes anterior">
